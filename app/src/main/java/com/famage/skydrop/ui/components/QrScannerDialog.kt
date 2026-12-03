@@ -7,9 +7,7 @@ import android.content.pm.PackageManager
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.OptIn
 import androidx.camera.core.CameraSelector
-import androidx.camera.core.ExperimentalGetImage
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
@@ -38,10 +36,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
-import com.google.mlkit.vision.barcode.BarcodeScannerOptions
-import com.google.mlkit.vision.barcode.BarcodeScanning
-import com.google.mlkit.vision.barcode.common.Barcode
-import com.google.mlkit.vision.common.InputImage
 import java.util.concurrent.Executors
 
 private const val TAG = "QrScannerDialog"
@@ -55,7 +49,6 @@ private fun Context.findLifecycleOwner(): LifecycleOwner? {
     return null
 }
 
-@OptIn(ExperimentalGetImage::class)
 @Composable
 fun QrScannerDialog(
     onDismiss: () -> Unit,
@@ -222,38 +215,30 @@ fun QrScannerDialog(
                                         it.surfaceProvider = previewView.surfaceProvider
                                     }
 
-                                    val options = BarcodeScannerOptions.Builder()
-                                        .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
-                                        .build()
-                                    val scanner = BarcodeScanning.getClient(options)
-
                                     val imageAnalysis = ImageAnalysis.Builder()
                                         .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                                         .build()
 
                                     imageAnalysis.setAnalyzer(cameraExecutor) { imageProxy ->
-                                        val mediaImage = imageProxy.image
-                                        if (mediaImage != null && !scanned) {
-                                            val image = InputImage.fromMediaImage(
-                                                mediaImage,
-                                                imageProxy.imageInfo.rotationDegrees
-                                            )
-                                            scanner.process(image)
-                                                .addOnSuccessListener { barcodes ->
-                                                    for (barcode in barcodes) {
-                                                        val raw = barcode.rawValue.orEmpty()
-                                                        if (raw.startsWith("skydrop://pair") && !scanned) {
-                                                            scanned = true
-                                                            Log.d(TAG, "QR code recognized: $raw")
-                                                            onQrScanned(raw)
-                                                            break
-                                                        }
+                                        try {
+                                            if (!scanned && imageProxy.planes.isNotEmpty()) {
+                                                val yPlane = imageProxy.planes[0]
+                                                val raw = QrCodeDecoder.decodeYPlaneBuffer(
+                                                    buffer = yPlane.buffer,
+                                                    width = imageProxy.width,
+                                                    height = imageProxy.height,
+                                                    rowStride = yPlane.rowStride,
+                                                    pixelStride = yPlane.pixelStride
+                                                )
+                                                if (raw != null && raw.startsWith("skydrop://pair") && !scanned) {
+                                                    scanned = true
+                                                    Log.d(TAG, "QR code recognized: $raw")
+                                                    ContextCompat.getMainExecutor(ctx).execute {
+                                                        onQrScanned(raw)
                                                     }
                                                 }
-                                                .addOnCompleteListener {
-                                                    imageProxy.close()
-                                                }
-                                        } else {
+                                            }
+                                        } finally {
                                             imageProxy.close()
                                         }
                                     }
