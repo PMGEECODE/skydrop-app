@@ -22,6 +22,7 @@ class EmbeddedReceiverServer(
     private val onTextReceived: (text: String) -> Unit,
     private val onReceiveProgress: ((filename: String, bytesRead: Long, totalBytes: Long, percent: Int) -> Unit)? = null,
     private val onFileReceivedWithDetails: ((filename: String, uri: Uri, size: Long, mimeType: String) -> Unit)? = null,
+    private val onReceiveFinished: (() -> Unit)? = null,
     private val onPeerLeft: ((deviceId: String) -> Unit)? = null,
     private val clipboardStore: com.famage.skydrop.clipboard.ClipboardStore? = null,
     private val onClipboardReceived: ((com.famage.skydrop.clipboard.ClipboardItem) -> Unit)? = null
@@ -522,6 +523,7 @@ class EmbeddedReceiverServer(
             }
         } finally {
             isTransferring = false
+            onReceiveFinished?.invoke()
         }
     }
 

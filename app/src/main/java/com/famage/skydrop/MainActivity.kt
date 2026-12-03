@@ -84,7 +84,7 @@ class MainActivity : ComponentActivity() {
                 var showSplash by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
 
                 androidx.compose.runtime.LaunchedEffect(Unit) {
-                    kotlinx.coroutines.delay(1500)
+                    kotlinx.coroutines.delay(1800)
                     showSplash = false
                 }
 

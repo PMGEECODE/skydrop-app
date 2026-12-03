@@ -1,14 +1,9 @@
 package com.famage.skydrop.ui.components
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,10 +15,12 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.famage.skydrop.R
+import kotlinx.coroutines.delay
 
 @Composable
 fun SplashScreenOverlay(
@@ -32,7 +29,7 @@ fun SplashScreenOverlay(
     val infiniteTransition = rememberInfiniteTransition(label = "SplashLoop")
     val glowScale by infiniteTransition.animateFloat(
         initialValue = 0.9f,
-        targetValue = 1.1f,
+        targetValue = 1.12f,
         animationSpec = infiniteRepeatable(
             animation = tween(2400, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
@@ -40,9 +37,12 @@ fun SplashScreenOverlay(
         label = "GlowScale"
     )
 
-    var startAnimation by remember { mutableStateOf(false) }
+    var startLogo by remember { mutableStateOf(false) }
+    var startTitle by remember { mutableStateOf(false) }
+    var startTagline by remember { mutableStateOf(false) }
+
     val logoScale by animateFloatAsState(
-        targetValue = if (startAnimation) 1f else 0.82f,
+        targetValue = if (startLogo) 1f else 0.72f,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessLow
@@ -50,13 +50,52 @@ fun SplashScreenOverlay(
         label = "LogoScale"
     )
     val logoAlpha by animateFloatAsState(
-        targetValue = if (startAnimation) 1f else 0f,
-        animationSpec = tween(700, easing = FastOutSlowInEasing),
+        targetValue = if (startLogo) 1f else 0f,
+        animationSpec = tween(500, easing = FastOutSlowInEasing),
         label = "LogoAlpha"
     )
 
+    val titleAlpha by animateFloatAsState(
+        targetValue = if (startTitle) 1f else 0f,
+        animationSpec = tween(520, easing = FastOutSlowInEasing),
+        label = "TitleAlpha"
+    )
+    val titleOffsetY by animateDpAsState(
+        targetValue = if (startTitle) 0.dp else 18.dp,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioLowBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "TitleOffsetY"
+    )
+    val titleLetterSpacing by animateFloatAsState(
+        targetValue = if (startTitle) 1.5f else 6.5f,
+        animationSpec = tween(560, easing = FastOutSlowInEasing),
+        label = "TitleLetterSpacing"
+    )
+
+    val taglineAlpha by animateFloatAsState(
+        targetValue = if (startTagline) 1f else 0f,
+        animationSpec = tween(420, easing = FastOutSlowInEasing),
+        label = "TaglineAlpha"
+    )
+
     LaunchedEffect(Unit) {
-        startAnimation = true
+        startLogo = true
+        delay(300)
+        startTitle = true
+        delay(220)
+        startTagline = true
+    }
+
+    val brandTextBrush = remember {
+        Brush.linearGradient(
+            colors = listOf(
+                Color(0xFFFFFFFF),
+                Color(0xFFBAE6FD),
+                Color(0xFF38BDF8)
+            )
+        )
     }
 
     Box(
@@ -87,21 +126,36 @@ fun SplashScreenOverlay(
             modifier = Modifier.padding(24.dp)
         ) {
             Image(
-                painter = painterResource(id = R.drawable.skydrop_logo_with_text),
+                painter = painterResource(id = R.drawable.skydrop_logo),
                 contentDescription = "Spidy Logo",
                 modifier = Modifier
-                    .widthIn(max = 280.dp)
-                    .heightIn(max = 90.dp)
+                    .size(104.dp)
                     .scale(logoScale)
                     .alpha(logoAlpha)
             )
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                text = "Spidy",
+                style = TextStyle(
+                    brush = brandTextBrush,
+                    fontSize = 36.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = titleLetterSpacing.sp
+                ),
+                modifier = Modifier
+                    .offset(y = titleOffsetY)
+                    .alpha(titleAlpha)
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
 
             LinearProgressIndicator(
                 modifier = Modifier
                     .width(130.dp)
-                    .height(3.dp),
+                    .height(3.dp)
+                    .alpha(taglineAlpha),
                 color = Color(0xFF38BDF8),
                 trackColor = Color.White.copy(alpha = 0.08f)
             )
@@ -114,7 +168,7 @@ fun SplashScreenOverlay(
                 color = Color(0xFF94A3B8),
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 1.2.sp,
-                modifier = Modifier.alpha(logoAlpha)
+                modifier = Modifier.alpha(taglineAlpha)
             )
         }
     }

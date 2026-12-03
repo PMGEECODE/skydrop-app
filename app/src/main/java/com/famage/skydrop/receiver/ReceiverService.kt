@@ -175,6 +175,7 @@ class ReceiverService : Service() {
         try {
             val storageManager = ScopedStorageManager(applicationContext)
             val pairedStore = PairedDeviceStore(applicationContext)
+            val historyStore = com.famage.skydrop.history.TransferHistoryStore.getInstance(applicationContext)
             val clipboardStore = com.famage.skydrop.clipboard.ClipboardStore.getInstance(applicationContext)
             val deviceId = com.famage.skydrop.identity.DeviceIdentity.getDeviceId(applicationContext)
 
@@ -192,6 +193,27 @@ class ReceiverService : Service() {
                 onReceiveProgress = { filename, bytesRead, totalBytes, percent ->
                     activeReceiveProgress.value = ReceiveProgress(filename, bytesRead, totalBytes, percent)
                     acquireTransientWakeLock(5000L)
+                },
+                onFileReceivedWithDetails = { filename, uri, size, mimeType ->
+                    val mediaId = uri.lastPathSegment?.toLongOrNull()
+                    val entryId = if (mediaId != null) "file_$mediaId" else "recv_${System.currentTimeMillis()}_${filename.hashCode()}"
+                    historyStore.addEntry(
+                        com.famage.skydrop.history.TransferHistoryItem(
+                            id = entryId,
+                            timestamp = System.currentTimeMillis(),
+                            direction = "inbound",
+                            itemType = "file",
+                            name = filename,
+                            size = size,
+                            peerName = "Spidy Drop",
+                            status = "completed",
+                            uri = uri.toString(),
+                            mimeType = mimeType
+                        )
+                    )
+                },
+                onReceiveFinished = {
+                    activeReceiveProgress.value = null
                 },
                 clipboardStore = clipboardStore,
                 onClipboardReceived = { item ->

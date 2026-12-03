@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.famage.skydrop.R
+import com.famage.skydrop.clipboard.ClipboardStore
 import com.famage.skydrop.model.Device
 import com.famage.skydrop.model.PeerStatus
 import com.famage.skydrop.model.TransferState
@@ -84,6 +85,11 @@ fun SettingsSection(
     val connectedPeers = remember(peers) { peers.filter { it.isPaired && it.canSend } }
     val activeConnected = connectedPeers.firstOrNull()
     val offlinePaired = peers.firstOrNull { it.isPaired && !it.canSend }
+
+    val clipboardStore = remember(context) { ClipboardStore.getInstance(context) }
+    val clipboardSyncEnabled by clipboardStore.syncEnabled.collectAsState()
+    val clipboardAutoAddOnOpen by clipboardStore.autoAddOnOpen.collectAsState()
+    val clipboardHistorySize by clipboardStore.historySize.collectAsState()
 
     BoxWithConstraints(
         modifier = modifier.fillMaxSize(),
@@ -599,6 +605,100 @@ fun SettingsSection(
                                     )
                                 }
                             }
+                        }
+                    }
+                }
+            }
+
+            // Section: Clipboard Sync Settings
+            item {
+                Card(
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                ) {
+                    Column(modifier = Modifier.padding(if (isCompact) 12.dp else 16.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(bottom = 10.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ContentPaste,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column {
+                                Text(
+                                    text = "Clipboard Sync",
+                                    style = if (isUltraCompact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "Manage clipboard sharing with paired devices",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontSize = if (isUltraCompact) 11.sp else 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                                Text(
+                                    text = "Sync clipboard",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    text = "Share copied text with paired devices",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = clipboardSyncEnabled,
+                                onCheckedChange = { enabled ->
+                                    clipboardStore.updateSettings(enabled, clipboardAutoAddOnOpen, clipboardHistorySize)
+                                }
+                            )
+                        }
+
+                        HorizontalDivider(
+                            modifier = Modifier.padding(vertical = 8.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                                Text(
+                                    text = "Auto-add on open",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    text = "Capture device clipboard when opening Clipboard tab",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = clipboardAutoAddOnOpen,
+                                onCheckedChange = { enabled ->
+                                    clipboardStore.updateSettings(clipboardSyncEnabled, enabled, clipboardHistorySize)
+                                }
+                            )
                         }
                     }
                 }
