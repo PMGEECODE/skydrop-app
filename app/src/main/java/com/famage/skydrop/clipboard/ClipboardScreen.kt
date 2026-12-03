@@ -278,7 +278,7 @@ fun ClipboardScreen(
                         item = item,
                         onCopy = {
                             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            cm.setPrimaryClip(ClipData.newPlainText("SkyDrop Copied", item.text))
+                            cm.setPrimaryClip(ClipData.newPlainText("Spidy Copied", item.text))
                             Toast.makeText(context, "Copied to clipboard!", Toast.LENGTH_SHORT).show()
                         },
                         onPin = { viewModel.pin(item.id, !item.pinned) },

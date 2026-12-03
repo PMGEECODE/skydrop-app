@@ -486,9 +486,9 @@ fun SettingsSection(
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
                                     text = if (isIgnoringBattery)
-                                        "Battery optimization is disabled for SkyDrop. Background drops and clipboard sync run 24/7 even when screen is off."
+                                        "Battery optimization is disabled for Spidy. Background drops and clipboard sync run 24/7 even when screen is off."
                                     else
-                                        "SkyDrop operates in best-effort background mode. Tap below to manage system battery settings for uninterrupted background transfers.",
+                                        "Spidy operates in best-effort background mode. Tap below to manage system battery settings for uninterrupted background transfers.",
                                     style = MaterialTheme.typography.bodySmall,
                                     fontSize = if (isUltraCompact) 11.sp else 12.sp,
                                     color = if (isIgnoringBattery) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.85f)
@@ -557,9 +557,9 @@ fun SettingsSection(
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
                                         text = if (isIgnoringBattery)
-                                            "Battery optimization is disabled for SkyDrop. Background drops and clipboard sync run 24/7 even when screen is off."
+                                            "Battery optimization is disabled for Spidy. Background drops and clipboard sync run 24/7 even when screen is off."
                                         else
-                                            "SkyDrop operates in best-effort background mode. Tap to manage system battery settings for uninterrupted background transfers.",
+                                            "Spidy operates in best-effort background mode. Tap to manage system battery settings for uninterrupted background transfers.",
                                         style = MaterialTheme.typography.bodySmall,
                                         fontSize = 12.sp,
                                         color = if (isIgnoringBattery) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.85f)
@@ -798,7 +798,7 @@ fun SettingsSection(
                     ) {
                         Image(
                             painter = painterResource(id = R.drawable.skydrop_text),
-                            contentDescription = "SkyDrop Logo",
+                            contentDescription = "Spidy Logo",
                             modifier = Modifier
                                 .height(26.dp)
                                 .wrapContentWidth()

@@ -302,7 +302,7 @@ class ReceiverService : Service() {
 
             val silentChannel = NotificationChannel(
                 CHANNEL_ID,
-                "SkyDrop Background Sync Service",
+                "Spidy Background Sync Service",
                 NotificationManager.IMPORTANCE_MIN
             ).apply {
                 description = "Silent foreground notification for background presence & sync"
@@ -311,7 +311,7 @@ class ReceiverService : Service() {
 
             val incomingChannel = NotificationChannel(
                 CHANNEL_INCOMING_ID,
-                "SkyDrop Incoming Drops",
+                "Spidy Incoming Drops",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 description = "Alerts when files or links are dropped to this device"
@@ -341,7 +341,7 @@ class ReceiverService : Service() {
         )
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("SkyDrop Connected")
+            .setContentTitle("Spidy Connected")
             .setContentText("Listening on port $port")
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setContentIntent(openAppIntent)
@@ -393,7 +393,7 @@ class ReceiverService : Service() {
         val copyIntent = Intent(this, CopyClipboardReceiver::class.java).apply {
             action = CopyClipboardReceiver.ACTION_COPY_CLIPBOARD
             putExtra(CopyClipboardReceiver.EXTRA_TEXT, text)
-            putExtra(CopyClipboardReceiver.EXTRA_LABEL, "SkyDrop Text")
+            putExtra(CopyClipboardReceiver.EXTRA_LABEL, "Spidy Text")
         }
         val copyPendingIntent = PendingIntent.getBroadcast(
             this,
@@ -432,7 +432,7 @@ class ReceiverService : Service() {
         val copyIntent = Intent(this, CopyClipboardReceiver::class.java).apply {
             action = CopyClipboardReceiver.ACTION_COPY_CLIPBOARD
             putExtra(CopyClipboardReceiver.EXTRA_TEXT, item.text)
-            putExtra(CopyClipboardReceiver.EXTRA_LABEL, "SkyDrop Clipboard from ${item.sourceDevice}")
+            putExtra(CopyClipboardReceiver.EXTRA_LABEL, "Spidy Clipboard from ${item.sourceDevice}")
         }
         val copyPendingIntent = PendingIntent.getBroadcast(
             this,

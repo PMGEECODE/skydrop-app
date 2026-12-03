@@ -329,7 +329,7 @@ class SendViewModel(application: Application) : AndroidViewModel(application) {
                                         itemType = "file",
                                         name = name,
                                         size = size,
-                                        peerName = "SkyDrop Drop",
+                                        peerName = "Spidy Drop",
                                         status = "completed",
                                         uri = contentUri.toString(),
                                         mimeType = mime
@@ -365,7 +365,7 @@ class SendViewModel(application: Application) : AndroidViewModel(application) {
                                             itemType = "file",
                                             name = fname,
                                             size = file.length(),
-                                            peerName = "SkyDrop Drop",
+                                            peerName = "Spidy Drop",
                                             status = "completed",
                                             uri = fUri.toString(),
                                             mimeType = mime

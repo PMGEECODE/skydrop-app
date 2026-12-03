@@ -111,7 +111,7 @@ fun QrGeneratorDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "My SkyDrop QR Code",
+                                text = "My Spidy QR Code",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
@@ -174,7 +174,7 @@ fun QrGeneratorDialog(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Enter the PIN above or scan this QR code from another SkyDrop device to instantly connect & pair.",
+                            text = "Enter the PIN above or scan this QR code from another Spidy device to instantly connect & pair.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,

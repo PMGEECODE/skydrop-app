@@ -88,7 +88,7 @@ fun SplashScreenOverlay(
         ) {
             Image(
                 painter = painterResource(id = R.drawable.skydrop_logo_with_text),
-                contentDescription = "SkyDrop Logo",
+                contentDescription = "Spidy Logo",
                 modifier = Modifier
                     .widthIn(max = 280.dp)
                     .heightIn(max = 90.dp)

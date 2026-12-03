@@ -7,7 +7,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-// ─── SkyDrop Dark Color Scheme ─────────────────────────────────────────────
+// ─── Spidy Dark Color Scheme ─────────────────────────────────────────────
 private val SkyDropDarkColorScheme = darkColorScheme(
     primary = SkyBlue,
     onPrimary = Color.White,
@@ -45,7 +45,7 @@ private val SkyDropDarkColorScheme = darkColorScheme(
     inversePrimary = SkyBlueHover,
 )
 
-// ─── SkyDrop Light Color Scheme ────────────────────────────────────────────
+// ─── Spidy Light Color Scheme ────────────────────────────────────────────
 private val SkyDropLightColorScheme = lightColorScheme(
     primary = SkyBlue,
     onPrimary = Color.White,
@@ -84,7 +84,7 @@ private val SkyDropLightColorScheme = lightColorScheme(
 )
 
 /**
- * SkyDrop application theme.
+ * Spidy application theme.
  *
  * @param themePreference Explicit override: [ThemePreference.SYSTEM] follows
  *   the device setting, [ThemePreference.DARK] / [ThemePreference.LIGHT] force

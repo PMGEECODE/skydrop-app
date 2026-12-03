@@ -93,14 +93,14 @@ fun SendScreen(
         isCheckingForUpdate = true
         coroutineScope.launch {
             if (!silent) {
-                snackbarHostState.showSnackbar("Checking for SkyDrop updates...")
+                snackbarHostState.showSnackbar("Checking for Spidy updates...")
             }
             try {
                 val res = updateService.checkGitHubReleases()
                 if (res.isUpdateAvailable && res.targetAsset != null) {
                     updateInfo = res
                 } else if (!silent) {
-                    snackbarHostState.showSnackbar("SkyDrop is up to date (v${res.currentVersion})")
+                    snackbarHostState.showSnackbar("Spidy is up to date (v${res.currentVersion})")
                 }
             } catch (e: Exception) {
                 if (!silent) {
@@ -232,12 +232,12 @@ fun SendScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Image(
                                 painter = painterResource(id = R.drawable.skydrop_logo),
-                                contentDescription = "SkyDrop Logo",
+                                contentDescription = "Spidy Logo",
                                 modifier = Modifier.size(26.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "SkyDrop",
+                                text = "Spidy",
                                 fontWeight = FontWeight.Bold,
                                 style = if (screenWidth < 360.dp) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge
                             )
@@ -494,7 +494,7 @@ fun SendScreen(
                             Column(modifier = Modifier.weight(0.9f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                                 Icon(Icons.Default.CloudSync, contentDescription = null, modifier = Modifier.size(64.dp), tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
                                 Spacer(modifier = Modifier.height(16.dp))
-                                Text("SkyDrop Active", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("Spidy Active", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     } else {
@@ -634,7 +634,7 @@ fun SendScreen(
                                     onExportDiagnostics = {
                                         val report = viewModel.getDiagnosticsReport()
                                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                        clipboard?.setPrimaryClip(ClipData.newPlainText("SkyDrop Diagnostics", report))
+                                        clipboard?.setPrimaryClip(ClipData.newPlainText("Spidy Diagnostics", report))
                                         coroutineScope.launch {
                                             snackbarHostState.showSnackbar("Diagnostics report copied to clipboard")
                                         }
@@ -642,7 +642,7 @@ fun SendScreen(
                                             val sendIntent = Intent(Intent.ACTION_SEND).apply {
                                                 type = "application/json"
                                                 putExtra(Intent.EXTRA_TEXT, report)
-                                                putExtra(Intent.EXTRA_SUBJECT, "SkyDrop Diagnostics Report")
+                                                putExtra(Intent.EXTRA_SUBJECT, "Spidy Diagnostics Report")
                                                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
                                             }
                                             context.startActivity(Intent.createChooser(sendIntent, "Export Diagnostics"))

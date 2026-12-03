@@ -118,7 +118,7 @@ fun QrScannerDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Scan SkyDrop QR Code",
+                        text = "Scan Spidy QR Code",
                         style = MaterialTheme.typography.titleMedium
                     )
                     IconButton(onClick = onDismiss) {

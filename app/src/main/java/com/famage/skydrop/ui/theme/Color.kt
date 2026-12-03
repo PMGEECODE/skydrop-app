@@ -2,7 +2,7 @@ package com.famage.skydrop.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// ─── SkyDrop Brand Accent Palette ──────────────────────────────────────────
+// ─── Spidy Brand Accent Palette ──────────────────────────────────────────
 val SkyBlue = Color(0xFF0EA5E9)           // --color-primary
 val SkyBlueHover = Color(0xFF0284C7)      // --color-primary-hover
 val TealAccent = Color(0xFF14B8A6)        // --color-accent (harmonious teal replacing harsh amber)
