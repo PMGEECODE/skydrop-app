@@ -1,11 +1,13 @@
 package com.famage.skydrop.ui.components
 
+import android.content.ContentUris
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
+import android.provider.MediaStore
 import android.util.Size
 import androidx.collection.LruCache
 import androidx.compose.foundation.Image
@@ -63,7 +65,7 @@ fun MediaThumbnail(
     LaunchedEffect(uriString) {
         if (!uriString.isNullOrBlank() && isVisual) {
             withContext(Dispatchers.IO) {
-                bitmap = loadMediaThumbnail(context, uriString)
+                bitmap = loadMediaThumbnail(context, uriString, isVideo)
                 if (isVideo) {
                     videoDuration = extractVideoDuration(context, uriString)
                 }
@@ -144,32 +146,78 @@ fun MediaThumbnail(
     }
 }
 
-private fun loadMediaThumbnail(context: Context, uriString: String): Bitmap? {
+private fun resolveMediaFallbackUri(uri: Uri, isVideo: Boolean): Uri? {
+    if (uri.scheme != "content" || uri.authority != "media") return null
+    val id = uri.lastPathSegment?.toLongOrNull() ?: return null
+    val base = if (isVideo) {
+        MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+    } else {
+        MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+    }
+    return ContentUris.withAppendedId(base, id)
+}
+
+private fun decodeSampledStream(context: Context, uri: Uri): Bitmap? {
+    val boundsOptions = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    context.contentResolver.openInputStream(uri)?.use { stream ->
+        BitmapFactory.decodeStream(stream, null, boundsOptions)
+    }
+    val sample = calculateInSampleSize(boundsOptions, 160, 160)
+    val decodeOptions = BitmapFactory.Options().apply { inSampleSize = sample }
+    return context.contentResolver.openInputStream(uri)?.use { stream ->
+        BitmapFactory.decodeStream(stream, null, decodeOptions)
+    }
+}
+
+private fun loadThumbnailFromUri(context: Context, uri: Uri, isVideo: Boolean): Bitmap? {
+    if (uri.scheme == "file") {
+        val path = uri.path ?: return null
+        if (isVideo) {
+            val retriever = MediaMetadataRetriever()
+            return try {
+                retriever.setDataSource(path)
+                retriever.getFrameAtTime(0)
+            } finally {
+                try { retriever.release() } catch (_: Exception) {}
+            }
+        }
+        val boundsOptions = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, boundsOptions)
+        val sample = calculateInSampleSize(boundsOptions, 160, 160)
+        val decodeOptions = BitmapFactory.Options().apply { inSampleSize = sample }
+        return BitmapFactory.decodeFile(path, decodeOptions)
+    }
+
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        return context.contentResolver.loadThumbnail(uri, Size(160, 160), null)
+    }
+    return decodeSampledStream(context, uri)
+}
+
+private fun loadMediaThumbnail(context: Context, uriString: String, isVideo: Boolean): Bitmap? {
     val cached = thumbnailCache.get(uriString)
     if (cached != null) return cached
 
-    return try {
-        val uri = Uri.parse(uriString)
-        val bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            context.contentResolver.loadThumbnail(uri, Size(160, 160), null)
-        } else {
-            val boundsOptions = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            context.contentResolver.openInputStream(uri)?.use { stream ->
-                BitmapFactory.decodeStream(stream, null, boundsOptions)
-            }
-            val sample = calculateInSampleSize(boundsOptions, 160, 160)
-            val decodeOptions = BitmapFactory.Options().apply { inSampleSize = sample }
-            context.contentResolver.openInputStream(uri)?.use { stream ->
-                BitmapFactory.decodeStream(stream, null, decodeOptions)
-            }
-        }
-        if (bitmap != null) {
-            thumbnailCache.put(uriString, bitmap)
-        }
-        bitmap
+    val uri = Uri.parse(uriString)
+    val bitmap = try {
+        loadThumbnailFromUri(context, uri, isVideo)
     } catch (_: Exception) {
-        null
+        val fallbackUri = resolveMediaFallbackUri(uri, isVideo)
+        if (fallbackUri != null && fallbackUri != uri) {
+            try {
+                loadThumbnailFromUri(context, fallbackUri, isVideo)
+            } catch (_: Exception) {
+                null
+            }
+        } else {
+            null
+        }
     }
+
+    if (bitmap != null) {
+        thumbnailCache.put(uriString, bitmap)
+    }
+    return bitmap
 }
 
 private fun calculateInSampleSize(options: BitmapFactory.Options, reqWidth: Int, reqHeight: Int): Int {
@@ -188,8 +236,14 @@ private fun calculateInSampleSize(options: BitmapFactory.Options, reqWidth: Int,
 
 private fun extractVideoDuration(context: Context, uriString: String): String? {
     val retriever = MediaMetadataRetriever()
+    val uri = Uri.parse(uriString)
     return try {
-        retriever.setDataSource(context, Uri.parse(uriString))
+        try {
+            retriever.setDataSource(context, uri)
+        } catch (_: Exception) {
+            val fallbackUri = resolveMediaFallbackUri(uri, isVideo = true) ?: return null
+            retriever.setDataSource(context, fallbackUri)
+        }
         val time = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
         val durationMs = time?.toLongOrNull() ?: return null
         val seconds = (durationMs / 1000) % 60
