@@ -71,14 +71,15 @@ fun SendMediaSection(
     }
 
     val connectedPeers = remember(peers) {
-        val ready = peers.filter { it.isPaired && (it.canSend || it.isConnected) }
-        if (ready.isNotEmpty()) ready else peers.filter { it.isPaired }
+        peers.filter { it.isPaired && (it.canSend || it.isConnected) }
     }
 
     var selectedTargetId by remember { mutableStateOf<String?>("ALL") }
 
     val effectiveSelectedTargetId = remember(selectedTargetId, connectedPeers) {
-        if (selectedTargetId == "ALL" || connectedPeers.none { it.id == selectedTargetId }) {
+        if (connectedPeers.size <= 1) {
+            connectedPeers.firstOrNull()?.id ?: "ALL"
+        } else if (selectedTargetId == "ALL" || connectedPeers.none { it.id == selectedTargetId }) {
             "ALL"
         } else {
             selectedTargetId
@@ -88,10 +89,10 @@ fun SendMediaSection(
     val isAllSelected = effectiveSelectedTargetId == "ALL"
 
     val targetsToSend = remember(effectiveSelectedTargetId, connectedPeers) {
-        if (effectiveSelectedTargetId == "ALL") {
-            connectedPeers
-        } else {
-            connectedPeers.filter { it.id == effectiveSelectedTargetId }
+        when {
+            connectedPeers.size == 1 -> connectedPeers
+            effectiveSelectedTargetId == "ALL" -> connectedPeers
+            else -> connectedPeers.filter { it.id == effectiveSelectedTargetId }
         }
     }
 
@@ -115,116 +116,118 @@ fun SendMediaSection(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Target Device Card
-            item {
-                Card(
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (connectedPeers.isNotEmpty()) Color(0xFF1B5E20).copy(alpha = 0.12f)
-                        else MaterialTheme.colorScheme.surfaceVariant
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .remoteFocusable(shape = RoundedCornerShape(12.dp), focusedScale = 1.02f)
-                ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                val targetTitle = when {
-                                    connectedPeers.isEmpty() -> "No Device Connected"
-                                    isAllSelected && connectedPeers.size > 1 -> "Drop Target: All Devices (${connectedPeers.size})"
-                                    targetsToSend.isNotEmpty() -> "Drop Target: ${targetsToSend.first().name}"
-                                    else -> "No Device Selected"
-                                }
-                                Text(
-                                    text = targetTitle,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    color = if (connectedPeers.isNotEmpty()) Color(0xFF2E7D32) else MaterialTheme.colorScheme.onSurface
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                val targetSubtitle = when {
-                                    connectedPeers.isEmpty() -> "Pair or connect to your PC/TV in Settings"
-                                    isAllSelected && connectedPeers.size > 1 -> "Broadcasting to all ${connectedPeers.size} active paired devices"
-                                    targetsToSend.isNotEmpty() -> "${targetsToSend.first().host}:${targetsToSend.first().port} • Ready for instant drops"
-                                    else -> "Select a destination below"
-                                }
-                                Text(
-                                    text = targetSubtitle,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-
-                            if (connectedPeers.isEmpty()) {
-                                FilledTonalButton(
-                                    onClick = onNavigateToSettings,
-                                    shape = RoundedCornerShape(10.dp),
-                                    modifier = Modifier.remoteFocusable(shape = RoundedCornerShape(10.dp), focusedScale = 1.05f),
-                                    contentPadding = PaddingValues(horizontal = 12.dp)
-                                ) {
-                                    Text("Pair Device")
-                                }
-                            } else {
-                                SuggestionChip(
-                                    onClick = onNavigateToSettings,
-                                    shape = RoundedCornerShape(8.dp),
-                                    modifier = Modifier.remoteFocusable(shape = RoundedCornerShape(8.dp), focusedScale = 1.05f),
-                                    label = {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(6.dp)
-                                                    .background(Color(0xFF2E7D32), CircleShape)
-                                            )
-                                            Spacer(modifier = Modifier.width(4.dp))
-                                            Text(
-                                                if (connectedPeers.size > 1) "${connectedPeers.size} Online" else "Online",
-                                                fontSize = 12.sp,
-                                                color = Color(0xFF2E7D32)
-                                            )
-                                        }
-                                    }
-                                )
-                            }
-                        }
-
-                        if (connectedPeers.size > 1) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            LazyRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.fillMaxWidth()
+            // Target Device Card: hidden when exactly 1 active device is connected (sending is tied directly to it)
+            if (connectedPeers.size != 1) {
+                item {
+                    Card(
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (connectedPeers.isNotEmpty()) Color(0xFF1B5E20).copy(alpha = 0.12f)
+                            else MaterialTheme.colorScheme.surfaceVariant
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .remoteFocusable(shape = RoundedCornerShape(12.dp), focusedScale = 1.02f)
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                item {
-                                    FilterChip(
-                                        selected = isAllSelected,
-                                        onClick = { selectedTargetId = "ALL" },
-                                        label = { Text("✨ All (${connectedPeers.size})") },
-                                        modifier = Modifier.remoteFocusable(shape = FilterChipDefaults.shape, focusedScale = 1.05f),
-                                        leadingIcon = if (isAllSelected) {
-                                            { Icon(Icons.Default.Done, contentDescription = null, modifier = Modifier.size(16.dp)) }
-                                        } else null
+                                Column(modifier = Modifier.weight(1f)) {
+                                    val targetTitle = when {
+                                        connectedPeers.isEmpty() -> "No Device Connected"
+                                        isAllSelected && connectedPeers.size > 1 -> "Drop Target: All Devices (${connectedPeers.size})"
+                                        targetsToSend.isNotEmpty() -> "Drop Target: ${targetsToSend.first().name}"
+                                        else -> "No Device Selected"
+                                    }
+                                    Text(
+                                        text = targetTitle,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        color = if (connectedPeers.isNotEmpty()) Color(0xFF2E7D32) else MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    val targetSubtitle = when {
+                                        connectedPeers.isEmpty() -> "Pair or connect to your PC/TV in Settings"
+                                        isAllSelected && connectedPeers.size > 1 -> "Broadcasting to all ${connectedPeers.size} active paired devices"
+                                        targetsToSend.isNotEmpty() -> "${targetsToSend.first().host}:${targetsToSend.first().port} • Ready for instant drops"
+                                        else -> "Select a destination below"
+                                    }
+                                    Text(
+                                        text = targetSubtitle,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
-                                items(connectedPeers) { peer ->
-                                    val isSelected = !isAllSelected && effectiveSelectedTargetId == peer.id
-                                    FilterChip(
-                                        selected = isSelected,
-                                        onClick = { selectedTargetId = peer.id },
-                                        label = { Text(peer.name) },
-                                        modifier = Modifier.remoteFocusable(shape = FilterChipDefaults.shape, focusedScale = 1.05f),
-                                        leadingIcon = if (isSelected) {
-                                            { Icon(Icons.Default.Done, contentDescription = null, modifier = Modifier.size(16.dp)) }
-                                        } else null
+
+                                if (connectedPeers.isEmpty()) {
+                                    FilledTonalButton(
+                                        onClick = onNavigateToSettings,
+                                        shape = RoundedCornerShape(10.dp),
+                                        modifier = Modifier.remoteFocusable(shape = RoundedCornerShape(10.dp), focusedScale = 1.05f),
+                                        contentPadding = PaddingValues(horizontal = 12.dp)
+                                    ) {
+                                        Text("Pair Device")
+                                    }
+                                } else {
+                                    SuggestionChip(
+                                        onClick = onNavigateToSettings,
+                                        shape = RoundedCornerShape(8.dp),
+                                        modifier = Modifier.remoteFocusable(shape = RoundedCornerShape(8.dp), focusedScale = 1.05f),
+                                        label = {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(6.dp)
+                                                        .background(Color(0xFF2E7D32), CircleShape)
+                                                )
+                                                Spacer(modifier = Modifier.width(4.dp))
+                                                Text(
+                                                    "${connectedPeers.size} Online",
+                                                    fontSize = 12.sp,
+                                                    color = Color(0xFF2E7D32)
+                                                )
+                                            }
+                                        }
                                     )
+                                }
+                            }
+
+                            if (connectedPeers.size > 1) {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                LazyRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    item {
+                                        FilterChip(
+                                            selected = isAllSelected,
+                                            onClick = { selectedTargetId = "ALL" },
+                                            label = { Text("✨ All (${connectedPeers.size})") },
+                                            modifier = Modifier.remoteFocusable(shape = FilterChipDefaults.shape, focusedScale = 1.05f),
+                                            leadingIcon = if (isAllSelected) {
+                                                { Icon(Icons.Default.Done, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                                            } else null
+                                        )
+                                    }
+                                    items(connectedPeers) { peer ->
+                                        val isSelected = !isAllSelected && effectiveSelectedTargetId == peer.id
+                                        FilterChip(
+                                            selected = isSelected,
+                                            onClick = { selectedTargetId = peer.id },
+                                            label = { Text(peer.name) },
+                                            modifier = Modifier.remoteFocusable(shape = FilterChipDefaults.shape, focusedScale = 1.05f),
+                                            leadingIcon = if (isSelected) {
+                                                { Icon(Icons.Default.Done, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                                            } else null
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -232,99 +235,119 @@ fun SendMediaSection(
                 }
             }
 
-            // Action Buttons: Pick Photos, Pick Files, Browse, Send Text
+            // Action Buttons: Pick Photos, Pick Files, Browse, Send Text (icon + text in Row)
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Button(
-                        onClick = {
-                            photoPickerLauncher.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)
-                            )
-                        },
-                        modifier = Modifier
-                            .weight(1f)
-                            .defaultMinSize(minHeight = 48.dp)
-                            .remoteFocusable(shape = ButtonDefaults.shape, focusedScale = 1.05f),
-                        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 6.dp)
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = "Photos",
-                                fontSize = 10.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                        Button(
+                            onClick = {
+                                photoPickerLauncher.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)
+                                )
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .defaultMinSize(minHeight = 42.dp)
+                                .remoteFocusable(shape = ButtonDefaults.shape, focusedScale = 1.05f),
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(15.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = "Photos",
+                                    fontSize = 11.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+
+                        Button(
+                            onClick = {
+                                documentPickerLauncher.launch(arrayOf("*/*"))
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .defaultMinSize(minHeight = 42.dp)
+                                .remoteFocusable(shape = ButtonDefaults.shape, focusedScale = 1.05f),
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Icon(Icons.Default.InsertDriveFile, contentDescription = null, modifier = Modifier.size(15.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = "Files",
+                                    fontSize = 11.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+
+                        Button(
+                            onClick = {
+                                contentPickerLauncher.launch("*/*")
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .defaultMinSize(minHeight = 42.dp)
+                                .remoteFocusable(shape = ButtonDefaults.shape, focusedScale = 1.05f),
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(15.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = "Browse",
+                                    fontSize = 11.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+
+                        FilledTonalButton(
+                            onClick = { showTextDialog = true },
+                            modifier = Modifier
+                                .weight(1f)
+                                .defaultMinSize(minHeight = 42.dp)
+                                .remoteFocusable(shape = ButtonDefaults.shape, focusedScale = 1.05f),
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Icon(Icons.Default.Chat, contentDescription = null, modifier = Modifier.size(15.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = "Text",
+                                    fontSize = 11.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
 
-                    Button(
-                        onClick = {
-                            documentPickerLauncher.launch(arrayOf("*/*"))
-                        },
-                        modifier = Modifier
-                            .weight(1f)
-                            .defaultMinSize(minHeight = 48.dp)
-                            .remoteFocusable(shape = ButtonDefaults.shape, focusedScale = 1.05f),
-                        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 6.dp)
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Icons.Default.InsertDriveFile, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = "Files",
-                                fontSize = 10.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-
-                    Button(
-                        onClick = {
-                            contentPickerLauncher.launch("*/*")
-                        },
-                        modifier = Modifier
-                            .weight(1f)
-                            .defaultMinSize(minHeight = 48.dp)
-                            .remoteFocusable(shape = ButtonDefaults.shape, focusedScale = 1.05f),
-                        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 6.dp)
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = "Browse",
-                                fontSize = 10.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-
-                    FilledTonalButton(
-                        onClick = { showTextDialog = true },
-                        modifier = Modifier
-                            .weight(1f)
-                            .defaultMinSize(minHeight = 48.dp)
-                            .remoteFocusable(shape = ButtonDefaults.shape, focusedScale = 1.05f),
-                        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 6.dp)
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Icons.Default.Chat, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = "Text",
-                                fontSize = 10.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    HorizontalDivider(
+                        thickness = 0.75.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                    )
                 }
             }
 

@@ -31,6 +31,7 @@ import com.famage.skydrop.model.Device
 import com.famage.skydrop.model.PeerStatus
 import com.famage.skydrop.model.TransferState
 import com.famage.skydrop.ui.theme.ThemePreference
+import com.famage.skydrop.updater.MobileUpdateInfo
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,7 +54,10 @@ fun SettingsSection(
     hasCamera: Boolean = true,
     themePreference: ThemePreference = ThemePreference.SYSTEM,
     onThemeChange: (ThemePreference) -> Unit = {},
+    updateStatus: MobileUpdateInfo? = null,
+    isCheckingForUpdate: Boolean = false,
     onCheckForUpdates: (() -> Unit)? = null,
+    onOpenUpdateDialog: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -776,40 +780,96 @@ fun SettingsSection(
                 }
             }
 
-            // Footer: Branding & Version Label with Update Check action
+            // Footer: Branding, Version & Update Status container
             item {
                 Spacer(modifier = Modifier.height(4.dp))
+                val hasUpdate = updateStatus?.isUpdateAvailable == true && updateStatus.targetAsset != null
                 Card(
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .then(
-                            if (onCheckForUpdates != null) {
-                                Modifier.clickable { onCheckForUpdates() }
-                            } else Modifier
-                        ),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                        .remoteFocusable(shape = RoundedCornerShape(16.dp), focusedScale = 1.02f)
+                        .clickable {
+                            if (hasUpdate && onOpenUpdateDialog != null) {
+                                onOpenUpdateDialog()
+                            } else {
+                                onCheckForUpdates?.invoke()
+                            }
+                        },
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
                 ) {
-                    Column(
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Image(
-                            painter = painterResource(id = R.drawable.skydrop_text),
+                            painter = painterResource(id = R.drawable.skydrop_logo),
                             contentDescription = "Spidy Logo",
-                            modifier = Modifier
-                                .height(26.dp)
-                                .wrapContentWidth()
+                            modifier = Modifier.size(36.dp)
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "Version $currentVersion • Click to check for updates ↗",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Medium
-                        )
+
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Spidy v$currentVersion",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = when {
+                                    isCheckingForUpdate -> "Checking for updates..."
+                                    hasUpdate -> "New version v${updateStatus?.latestVersion} available"
+                                    updateStatus != null -> "Up to date • Tap to re-check"
+                                    else -> "Tap to check for updates"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = when {
+                                    hasUpdate -> MaterialTheme.colorScheme.primary
+                                    updateStatus != null && !isCheckingForUpdate -> Color(0xFF2E7D32)
+                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        when {
+                            isCheckingForUpdate -> {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp
+                                )
+                            }
+                            hasUpdate -> {
+                                FilledTonalButton(
+                                    onClick = { (onOpenUpdateDialog ?: onCheckForUpdates)?.invoke() },
+                                    shape = RoundedCornerShape(10.dp),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                ) {
+                                    Text("Update", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                            else -> {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = if (updateStatus != null) Color(0xFF1B5E20).copy(alpha = 0.14f)
+                                    else MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                                ) {
+                                    Text(
+                                        text = if (updateStatus != null) "Up to date" else "Check",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (updateStatus != null) Color(0xFF2E7D32) else MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }

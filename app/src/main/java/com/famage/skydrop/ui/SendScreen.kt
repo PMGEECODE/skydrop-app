@@ -83,6 +83,7 @@ fun SendScreen(
 
     val updateService = remember { MobileUpdateService(context) }
     var updateInfo by remember { mutableStateOf<MobileUpdateInfo?>(null) }
+    var latestUpdateStatus by remember { mutableStateOf<MobileUpdateInfo?>(null) }
     var isCheckingForUpdate by remember { mutableStateOf(false) }
     var isDownloadingUpdate by remember { mutableStateOf(false) }
     var updateProgress by remember { mutableStateOf<MobileUpdateDownloadProgress?>(null) }
@@ -97,6 +98,7 @@ fun SendScreen(
             }
             try {
                 val res = updateService.checkGitHubReleases()
+                latestUpdateStatus = res
                 if (res.isUpdateAvailable && res.targetAsset != null) {
                     updateInfo = res
                 } else if (!silent) {
@@ -113,18 +115,30 @@ fun SendScreen(
     }
 
     fun handleStartDownload() {
-        val asset = updateInfo?.targetAsset ?: return
+        val initialAsset = updateInfo?.targetAsset ?: return
         if (isDownloadingUpdate) return
         isDownloadingUpdate = true
-        updateProgress = MobileUpdateDownloadProgress(0, asset.sizeBytes, 0)
+        updateProgress = MobileUpdateDownloadProgress(0, initialAsset.sizeBytes, 0)
 
         coroutineScope.launch {
+            // Re-check GitHub before downloading so we always install the highest version directly
+            var activeUpdate = updateInfo
+            try {
+                val fresh = updateService.checkGitHubReleases()
+                latestUpdateStatus = fresh
+                if (fresh.isUpdateAvailable && fresh.targetAsset != null) {
+                    activeUpdate = fresh
+                    updateInfo = fresh
+                }
+            } catch (_: Exception) {}
+
+            val asset = activeUpdate?.targetAsset ?: initialAsset
             val file = updateService.downloadApk(asset) { prog ->
                 updateProgress = prog
             }
 
             if (file != null && file.exists()) {
-                val expectedSha = updateService.fetchExpectedSha256(updateInfo?.checksumAsset, asset.name)
+                val expectedSha = updateService.fetchExpectedSha256(activeUpdate?.checksumAsset, asset.name)
                 updateProgress = updateProgress?.copy(isVerifyingSha256 = true)
                 val isValid = updateService.verifySha256(file, expectedSha)
 
@@ -153,11 +167,18 @@ fun SendScreen(
         viewModel.startDiscovery()
         viewModel.syncExistingDownloads()
         try {
+            isCheckingForUpdate = true
             val launchUpdate = updateService.checkUpdateOnLaunch()
-            if (launchUpdate != null && launchUpdate.isUpdateAvailable && launchUpdate.targetAsset != null) {
-                updateInfo = launchUpdate
+            if (launchUpdate != null) {
+                latestUpdateStatus = launchUpdate
+                if (launchUpdate.isUpdateAvailable && launchUpdate.targetAsset != null) {
+                    updateInfo = launchUpdate
+                }
             }
-        } catch (_: Exception) {}
+        } catch (_: Exception) {
+        } finally {
+            isCheckingForUpdate = false
+        }
     }
 
     // Auto-navigate to Received Media when an inbound transfer begins
@@ -658,7 +679,17 @@ fun SendScreen(
                                     },
                                     themePreference = themePreference,
                                     onThemeChange = viewModel::setTheme,
+                                    updateStatus = latestUpdateStatus,
+                                    isCheckingForUpdate = isCheckingForUpdate,
                                     onCheckForUpdates = { handleCheckForUpdates(silent = false) },
+                                    onOpenUpdateDialog = {
+                                        val available = latestUpdateStatus
+                                        if (available != null && available.isUpdateAvailable && available.targetAsset != null) {
+                                            updateInfo = available
+                                        } else {
+                                            handleCheckForUpdates(silent = false)
+                                        }
+                                    },
                                     modifier = Modifier.weight(1f)
                                 )
                             }

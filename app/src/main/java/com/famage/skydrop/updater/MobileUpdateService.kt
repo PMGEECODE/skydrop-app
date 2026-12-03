@@ -72,6 +72,8 @@ class MobileUpdateService(
                 .url(MobileUpdateConfig.API_RELEASES_URL)
                 .header("User-Agent", MobileUpdateConfig.USER_AGENT)
                 .header("Accept", "application/vnd.github.v3+json")
+                .header("Cache-Control", "no-cache")
+                .header("Pragma", "no-cache")
                 .build()
 
             val response = client.newCall(request).execute()
@@ -151,6 +153,8 @@ class MobileUpdateService(
             val req = Request.Builder()
                 .url(MobileUpdateConfig.ATOM_RELEASES_URL)
                 .header("User-Agent", MobileUpdateConfig.USER_AGENT)
+                .header("Cache-Control", "no-cache")
+                .header("Pragma", "no-cache")
                 .build()
 
             val res = client.newCall(req).execute()
@@ -164,6 +168,7 @@ class MobileUpdateService(
             val linkRegex = Regex("<link[^>]+href=\"([^\"]+)\"")
             val contentRegex = Regex("<content[^>]*>([\\s\\S]*?)</content>")
 
+            var bestUpdate: MobileUpdateInfo? = null
             val entries = entryRegex.findAll(body)
             for (entryMatch in entries) {
                 val entryXml = entryMatch.groupValues[1]
@@ -179,13 +184,17 @@ class MobileUpdateService(
                 }
 
                 val cleanTag = MobileVersionComparator.cleanVersion(rawTag)
+                val currentBest = bestUpdate
+                if (currentBest != null && !MobileVersionComparator.isNewer(cleanTag, currentBest.latestVersion)) {
+                    continue
+                }
 
                 if (MobileVersionComparator.isNewer(cleanTag, currentVersion)) {
                     val assets = fetchAssetsFromExpandedHtml(rawTag)
                     val targetApk = MobileUpdateConfig.selectTargetApkAsset(assets)
                     if (targetApk != null) {
                         val cleanNotes = content.replace(Regex("<[^>]*>"), " ").trim()
-                        return@withContext MobileUpdateInfo(
+                        bestUpdate = MobileUpdateInfo(
                             isUpdateAvailable = true,
                             currentVersion = currentVersion,
                             latestVersion = cleanTag,
@@ -198,6 +207,9 @@ class MobileUpdateService(
                         )
                     }
                 }
+            }
+            if (bestUpdate != null) {
+                return@withContext bestUpdate
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error in Atom feed fallback", e)

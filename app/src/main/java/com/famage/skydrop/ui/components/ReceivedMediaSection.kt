@@ -45,6 +45,7 @@ fun ReceivedMediaSection(
 
     var isSelectionMode by remember { mutableStateOf(false) }
     val selectedIds = remember { mutableStateListOf<String>() }
+    var showClearAllDialog by remember { mutableStateOf(false) }
 
     // In-app player state: null = not playing, non-null = playing this item
     var mediaPlayerItem by remember { mutableStateOf<TransferHistoryItem?>(null) }
@@ -72,6 +73,36 @@ fun ReceivedMediaSection(
         InAppMediaPlayer(
             item = playItem,
             onDismiss = { mediaPlayerItem = null }
+        )
+    }
+
+    if (showClearAllDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearAllDialog = false },
+            title = { Text("Clear Received Media?") },
+            text = {
+                Text(
+                    "Remove all ${filteredItems.size} item${if (filteredItems.size == 1) "" else "s"} from this received list?"
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onDeleteMultiple(filteredItems.map { it.id })
+                        selectedIds.clear()
+                        isSelectionMode = false
+                        showClearAllDialog = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text("Clear All")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearAllDialog = false }) {
+                    Text("Cancel")
+                }
+            }
         )
     }
 
@@ -236,23 +267,45 @@ fun ReceivedMediaSection(
                 }
             }
 
-            // Filter Chips
+            // Filter Chips + Clear All button
             val filters = listOf("All", "Photos & Videos", "Documents", "Audio & Other")
-            LazyRow(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(filters) { filter ->
-                    FilterChip(
-                        selected = selectedFilter == filter,
-                        onClick = { selectedFilter = filter },
-                        label = { Text(filter, fontSize = 12.sp) },
-                        modifier = Modifier
-                            .defaultMinSize(minHeight = 48.dp)
-                            .remoteFocusable(shape = FilterChipDefaults.shape, focusedScale = 1.05f)
-                    )
+                LazyRow(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(filters) { filter ->
+                        FilterChip(
+                            selected = selectedFilter == filter,
+                            onClick = { selectedFilter = filter },
+                            label = { Text(filter, fontSize = 12.sp) },
+                            modifier = Modifier
+                                .defaultMinSize(minHeight = 48.dp)
+                                .remoteFocusable(shape = FilterChipDefaults.shape, focusedScale = 1.05f)
+                        )
+                    }
+                }
+                if (filteredItems.isNotEmpty() && !isSelectionMode) {
+                    TextButton(
+                        onClick = { showClearAllDialog = true },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                        modifier = Modifier.remoteFocusable(shape = RoundedCornerShape(8.dp), focusedScale = 1.05f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Clear All", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
                 }
             }
 
