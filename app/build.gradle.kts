@@ -11,8 +11,8 @@ android {
         applicationId = "com.famage.skydrop"
         minSdk = 24
         targetSdk = 35
-        versionCode = 54
-        versionName = "1.0.54"
+        versionCode = 55
+        versionName = "1.0.55"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
